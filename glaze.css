@@ -46,8 +46,8 @@ html[lang="en"] .fly-sentence{font-family:"Archivo",sans-serif;line-height:1.4;m
   .fly-slot:nth-child(2){inset-inline-start:25.3%}
   .fly-slot:nth-child(3){inset-inline-start:50.6%}
   .fly-slot:nth-child(4){inset-inline-start:75.9%}
-  .fly-sentence{font-size:clamp(17px,4.6vw,22px);line-height:1.7}
-  .fly-hole{width:1.9em;height:1.18em;margin:0 .28em}
+  .fly-sentence{font-size:clamp(18px,5vw,24px);line-height:2.3}
+  .fly-hole{width:3em;height:2.55em;vertical-align:-.55em;margin:0 .2em}
 }
 @media (prefers-reduced-motion:reduce){
   .fly-clip{will-change:auto}

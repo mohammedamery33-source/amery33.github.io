@@ -30,10 +30,13 @@
 
   function measure() {
     holes = document.documentElement.lang === 'en' ? enHoles : arHoles;
+    /* on a phone the slots are small, so the clip fills its hole almost edge to
+       edge; otherwise it reads as a thumbnail instead of his work */
+    var fill = innerWidth <= 620 ? 0.97 : 0.9;
     targets = clips.map(function (c, i) {
       var sr = slots[i].getBoundingClientRect();
       var hr = holes[i].getBoundingClientRect();
-      var sc = Math.min(hr.width / sr.width, hr.height / sr.height) * 0.9;
+      var sc = Math.min(hr.width / sr.width, hr.height / sr.height) * fill;
       var senBox = sentence.getBoundingClientRect();
       return {
         x: (hr.left + hr.width / 2) - (sr.left + sr.width / 2),

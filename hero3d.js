@@ -12,6 +12,9 @@
   if (!canvas.getContext) { canvas.style.display = 'none'; return; }
 
   var isPhone = matchMedia('(max-width: 620px)').matches;
+  /* no hover, no fine pointer: a phone or a tablet. There is no pointer to chase
+     the charms, so the bunch gets its own weather instead of falling asleep. */
+  var touchOnly = isPhone || matchMedia('(hover: none)').matches || matchMedia('(pointer: coarse)').matches;
   var CHARMS = [
     { img: 'assets/miyar.jpg',   th: -54, z: -0.5, n: 3 },
     { img: 'assets/alatool.jpg', th: -27, z: -0.25, n: 4 },
@@ -28,6 +31,8 @@
   var bodies = [], charms = [], chains = [], time = 0, last = 0, acc = 0;
   var running = false, visible = true, startedAt = 0, entranceDone = false;
   var pointer = { x: 0, y: 0, inside: false, nx: 0, ny: 0 };
+  var ambT = 0, scrollPush = 0, touchTimer = 0, swayX = 0;
+  var anchors = [], ringGroup = null;
   var raycaster, plane = null, v2 = null;
 
   var TEX = {};
@@ -120,20 +125,28 @@
 
   function buildRing() {
     mats();
+    ringGroup = new THREE.Group();
     var ring = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.035, 16, 64), steel);
     ring.position.set(0, RING_Y, 0);
-    scene.add(ring);
+    ringGroup.add(ring);
     /* the ring's own hanger: a short bar that leaves the top of the frame */
     var bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 10), steel);
     bar.position.set(0, RING_Y + 0.3, 0);
-    scene.add(bar);
+    ringGroup.add(bar);
+    scene.add(ringGroup);
   }
 
   function attachPoint(th) {
     var a = (th - 90) * Math.PI / 180;
     return { x: Math.cos(a) * RING_R, y: RING_Y + Math.sin(a) * RING_R };
   }
-  window.__hc = function () { return { bodies: bodies.length, charms: charms.length }; };
+  window.__hc = function () {
+    return {
+      bodies: bodies.length, charms: charms.length,
+      pos: charms.map(function (c) { var t = c.body.translation(); return [+t.x.toFixed(4), +t.y.toFixed(4), +t.z.toFixed(4)]; }),
+      awake: bodies.filter(function (b) { return !b.isSleeping(); }).length
+    };
+  };
 
   var G_TAGS = (1 << 16) | 1, G_CHAIN = (2 << 16) | 0, G_RING = (2 << 16) | 3;
 
@@ -149,6 +162,7 @@
     var hw = isPhone ? (c.logo ? 0.07 : 0.105) : (c.logo ? 0.15 : 0.2), hh = isPhone ? (c.logo ? 0.07 : 0.08) : (c.logo ? 0.15 : 0.15);
 
     var anchor = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(base.x, base.y, 0));
+    anchors.push({ body: anchor, x: base.x, y: base.y });
 
     /* start ring */
     var startB = dynBody(base.x, base.y, 0);
@@ -289,7 +303,7 @@
 
   var P = null;
   function pushPointer(dt) {
-    if (!pointer.inside || isPhone) return;
+    if (!pointer.inside) return;
     if (!P) P = new THREE.Vector3();
     v2.set(pointer.nx, pointer.ny);
     raycaster.setFromCamera(v2, camera);
@@ -326,6 +340,8 @@
       camera.position.y = baseY; setGravity(1); entranceDone = true;
     }
 
+    if (touchOnly && el > 3.2) idleSway(el);
+
     acc += dt;
     var steps = 0;
     while (acc >= 1 / 60 && steps < 4) {
@@ -346,6 +362,22 @@
     renderer.render(scene, camera);
   }
 
+  /* A phone has no pointer to push the charms, so on touch screens the whole bunch
+     sways from the ring: the ring and every hanger move together, which keeps the
+     exact fan he sees at rest and reads as a real keychain in a light draught.
+     Scrolling pushes the swing further and it eases back. */
+  function idleSway(el) {
+    var target = Math.sin(el * 0.82) * 0.13 + Math.sin(el * 1.57 + 1.1) * 0.035 + scrollPush;
+    scrollPush *= 0.92;
+    if (Math.abs(scrollPush) < 0.002) scrollPush = 0;
+    swayX += (target - swayX) * 0.06;
+    if (ringGroup) ringGroup.position.x = swayX;
+    for (var i = 0; i < anchors.length; i++) {
+      anchors[i].body.setTranslation({ x: anchors[i].x + swayX, y: anchors[i].y, z: 0 }, true);
+    }
+    for (var j = 0; j < charms.length; j++) charms[j].body.wakeUp();
+  }
+
   function setGravity(s) {
     for (var i = 0; i < bodies.length; i++) bodies[i].setGravityScale(s, true);
   }
@@ -364,6 +396,27 @@
       pointer.ny = -((e.clientY - r.top) / r.height) * 2 + 1;
     }, { passive: true });
 
+    /* a finger on the charms pushes them exactly like the pointer does */
+    function touchAt(t) {
+      if (!t) return;
+      var r = canvas.getBoundingClientRect();
+      if (t.clientY < r.top - 20 || t.clientY > r.bottom + 20) return;
+      pointer.inside = true;
+      pointer.nx = ((t.clientX - r.left) / r.width) * 2 - 1;
+      pointer.ny = -((t.clientY - r.top) / r.height) * 2 + 1;
+      clearTimeout(touchTimer);
+      touchTimer = setTimeout(function () { pointer.inside = false; }, 700);
+    }
+    addEventListener('touchstart', function (e) { touchAt(e.touches[0]); }, { passive: true });
+    addEventListener('touchmove', function (e) { touchAt(e.touches[0]); }, { passive: true });
+
+    addEventListener('scroll', function () {
+      if (!touchOnly) return;
+      scrollPush = Math.max(-0.3, Math.min(0.3, scrollPush + (lastY2 - (window.scrollY || 0)) * 0.0015));
+      lastY2 = window.scrollY || 0;
+    }, { passive: true });
+    lastY2 = window.scrollY || 0;
+
     addEventListener('resize', resize);
     if (window.ResizeObserver) new ResizeObserver(resize).observe(hero);
     if ('IntersectionObserver' in window) {
@@ -371,6 +424,7 @@
     }
   }
 
+  var lastY2 = 0;
   var rt = 0;
   function resize() {
     clearTimeout(rt);
