@@ -1,0 +1,55 @@
+/* Atmosphere: real smoke masses drifting across the dark parts of the page.
+   Each layer is one tiled soft smoke texture (SVG noise, rasterised once) moved
+   only with transform. The tiles loop seamlessly because the travel distance is
+   exactly one tile width. No filters, no blend modes, nothing repainted. */
+#fog{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+#fog .fl{position:absolute;left:-50%;top:-40%;width:200%;height:180%;will-change:transform}
+#fog .fl>i{position:absolute;inset:0;display:block;will-change:transform,opacity;
+  background-image:url(img/smoke.svg);background-repeat:repeat}
+
+/* two masses, cheap: transform only */
+#fog .fl1{opacity:.11}
+#fog .fl1>i{background-size:1000px 1000px;animation:smokeA 190s linear infinite,breathe1 31s ease-in-out infinite alternate}
+#fog .fl2{opacity:.085}
+#fog .fl2>i{background-size:780px 780px;animation:smokeB 140s linear infinite,breathe2 24s ease-in-out infinite alternate}
+#fog .fl3{display:none}
+#fog .fl3>i{background-size:820px 820px;animation:smokeC 96s linear infinite,breathe1 19s ease-in-out infinite alternate}
+#fog .fl4{display:none}
+#fog .fl4>i{background-size:620px 620px;animation:smokeD 64s linear infinite,breathe2 15s ease-in-out infinite alternate}
+
+/* one full tile of travel, then it starts over with no seam */
+@keyframes smokeA{from{transform:translate3d(0,0,0)}to{transform:translate3d(-1000px,0,0)}}
+@keyframes smokeB{from{transform:translate3d(0,0,0)}to{transform:translate3d(780px,0,0)}}
+@keyframes smokeC{from{transform:translate3d(0,0,0)}to{transform:translate3d(-820px,0,0)}}
+@keyframes smokeD{from{transform:translate3d(0,0,0)}to{transform:translate3d(620px,0,0)}}
+@keyframes breathe1{from{opacity:.4}to{opacity:.75}}
+@keyframes breathe2{from{opacity:.35}to{opacity:.7}}
+
+/* things that float and breathe: a distance you can actually see */
+@keyframes floaty{from{transform:translate3d(0,5px,0)}to{transform:translate3d(0,-11px,0)}}
+@keyframes floatySm{from{transform:translate3d(0,3px,0)}to{transform:translate3d(0,-7px,0)}}
+@keyframes ghostDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-4.5%,0,0)}}
+.glyph svg{animation:floaty 7.5s ease-in-out infinite alternate}
+.reel-play{animation:floatySm 5.5s ease-in-out infinite alternate}
+.ghost{animation:ghostDrift 24s ease-in-out infinite alternate}
+.skill:nth-child(even) .glyph svg{animation-duration:9s}
+.skill:nth-child(3n) .glyph svg{animation-delay:-2.4s}
+
+/* everything arrives as you reach it: up a little, out of the blur, then stays */
+.js-rise .rise{opacity:0;transform:translate3d(0,30px,0);
+  transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+.js-rise .rise.in{opacity:1;transform:none}
+
+/* phone: no smoke at all, and the reveal is transform + opacity only */
+@media (max-width:760px){
+  #fog{display:none!important}
+  /* the phone does the reveal with transform and opacity only */
+  .js-rise .rise{filter:none!important;
+    transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1)}
+  .js-rise .rise{transform:translate3d(0,26px,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  #fog{display:none}
+  .glyph svg,.replay-play,.reel-play,.ghost{animation:none}
+  .js-rise .rise{opacity:1;transform:none;filter:none;transition:none}
+}

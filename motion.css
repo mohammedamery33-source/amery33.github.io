@@ -1,0 +1,17 @@
+.mv-sec{position:relative}
+.mv-open{position:absolute;top:0;inset-inline:0;height:1px;background:var(--red);transform:scaleX(0);transform-origin:right;transition:transform .95s cubic-bezier(.2,.8,.2,1);z-index:3;pointer-events:none}
+.mv-sec.mv-in .mv-open{transform:scaleX(1)}
+.mv-glow{position:absolute;left:0;top:0;width:460px;height:460px;margin:-230px 0 0 -230px;border-radius:50%;pointer-events:none;opacity:0;z-index:1;
+  background:radial-gradient(circle,rgba(226,58,46,.14),rgba(226,58,46,.05) 45%,rgba(226,58,46,0) 70%);
+  transition:opacity .35s ease;will-change:transform;contain:strict}
+.mv-glow[data-light]{background:radial-gradient(circle,rgba(226,58,46,.06),rgba(226,58,46,.022) 45%,rgba(226,58,46,0) 70%)}
+@media (prefers-reduced-motion:reduce){.mv-open{transition:none;transform:scaleX(1)}.mv-glow{display:none}}
+
+/* section reveals (rv.js): an item is only hidden once the script has claimed it */
+.rv{opacity:0;backface-visibility:hidden;
+  transition:opacity var(--rv-d,650ms) var(--rv-e,ease),transform var(--rv-d,650ms) var(--rv-e,ease);
+  transition-delay:var(--rv-s,0ms)}
+.rv-y{transform:translate3d(0,var(--rv-y,16px),0)}
+.rv-x{transform:translate3d(var(--rv-x,16px),0,0)}
+.rv.rv-in{opacity:1;transform:none}
+.no-motion .rv{opacity:1!important;transform:none!important;transition:none}
